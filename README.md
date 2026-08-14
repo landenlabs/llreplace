@@ -19,9 +19,9 @@ OSX / Linux / DOS  File find and replace text command line tool.
 
 LLReplace searches file text data using regular expression and replaces matches with substitution text.
 
-  [![Build status](https://travis-ci.org/landenlabs/llreplace.svg?branch=master)](https://travis-ci.org/landenlabs/llreplace)
+  [![Build status](https://github.com/landenlabs/llreplace/actions/workflows/build.yml/badge.svg)](https://github.com/landenlabs/llreplace/actions/workflows/build.yml)
   [![Known Vulnerabilities](https://snyk.io/test/github/landenlabs/llreplace/badge.svg)](https://snyk.io/test/github/landenlabs/llreplace)
-  [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE.txt)
+  [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](llcommon/LICENSE)
   ![Language](https://img.shields.io/badge/language-C%2B%2B17-blue.svg)
   ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)
 
@@ -34,7 +34,7 @@ LLReplace searches file text data using regular expression and replaces matches 
 <pre>
 
 
-llreplace  Dennis Lang v2.9 (LandenLabs.com) Jan 25 2025
+llreplace  Dennis Lang v6.07.10 (LandenLabs.com) Jul 12 2026
 
 Des: Replace text in files
 Use: llreplace [options] directories...
@@ -73,11 +73,11 @@ Other options:
    -binary                        ; Include binary files
    -quiet                         ; Do not show matches
    -line                          ; Force line-by-line compare, def: entire file
-   -threads                       ; Search/Replace using 20 threads
-   -threads=&lt;#threads>            ; Search/Replace using threads
+   -threads                       ; Search/Replace using multiple threads
+   -threads=&lt;#threads>            ; Search/Replace using threads, capped at 10
 
 PrintFmt:
-   -printFmt=' %r\%f(%o) %l\n'    ; Printf format to present match
+   -printFmt=' %r/%f(%o) %l\n'    ; Printf format to present match
     Each special character can include minWidth.maxWidth
        %10s     = pad out to 10 wide minimum
        %10.10s  = pad out to 10 wide min and clip to max of 10
@@ -104,8 +104,8 @@ NOTES:
 
 Examples
  Search only, show patterns and defaults showing file and match:
-  llreplace -from='Copyright' -include=*.java -print='%r/%f\n' src1 src2
-  llreplace -from='Copyright' -include=*.java -include=*.xml -print='%s' -inverse src res
+  llreplace -from='Copyright' '-include=*.java' -print='%r/%f\n' src1 src2
+  llreplace -from='Copyright' '-include=*.java' -include='*.xml' -print='%s' -inverse src res
   llreplace '-from=if [(]MapConfigInfo.DEBUG[)] [{][\r\n ]*Log[.](d|e)([(][^)]*[)];)[\r\n ]*[}]'  '-include=*.java' -range=0,10 -range=20,-1 -printFmt='%f %03d: ' src1 src2
   llreplace -printFmt="%m\n" -from="&lt;section id='trail-stats'>((?!&lt;/section).|\r|\n)*&lt;/section>"
 
@@ -115,10 +115,58 @@ Examples
  Search and replace in-place:
   llreplace '-from=if [(]MapConfigInfo.DEBUG[)] [{][\r\n ]*Log[.](d|e)([(][^)]*[)];)[\r\n ]*[}]' '-to=MapConfigInfo.$1$2$3' '-include=*.java' src
   llreplace '-from=&lt;block>' -till='&lt;/block>' '-to=' '-include=*.xml' res
-   llreplace -from="http:" -to="https:" -Exc=*\\.git  .
-   llreplace -from="http:" -to="https:" -Exc=*\\.(git||vs) .
-   llreplace -from="http:" -to="https:" -regex -Exc=.*\\[.](git||vs) .
+   llreplace -from="http:" -to="https:" -Exc='*/.git' .
+   llreplace -from="http:" -to="https:" -Exc='*/.(git||vs)' .
+   llreplace -from="http:" -to="https:" -regex -Exc='.*/[.](git||vs)' .
    llreplace -from="http:" -to="https:" -regex -exc="[.](git||vs)" .
+
+  If input is dash, read from stdin, if @ read list of filepaths from stdin
+    type foo.txt | llreplace -from="http:" -to="https:" -- - &gt;out.txt
+    find . -name *.txt | llreplace -from="http:" -to="https:" @ &gt;out.txt
+
+Regular expression language (ECMAScript / JavaScript-style):
+
+  Anchors:
+   ^                  ; Start of line (or string)
+   $                  ; End of line (or string)
+   \b  \B             ; Word boundary / not a word boundary
+
+  Any char and repetition:
+   .                  ; Any char except \r \n
+   *                  ; 0 or more, greedy
+   +                  ; 1 or more, greedy
+   ?                  ; 0 or 1, greedy
+   *?  +?  ??         ; Lazy (non-greedy) versions of above
+   {n}                ; Exactly n times
+   {n,}               ; n or more times
+   {n,m}              ; Between n and m times
+
+  Character classes:
+   [abc]              ; Any one of a, b, c
+   [^abc]             ; Any char except a, b, c
+   [a-z0-9]           ; Range
+   \d  \D             ; Digit / non-digit
+   \w  \W             ; Word char [A-Za-z0-9_] / non-word char
+   \s  \S             ; Whitespace / non-whitespace
+
+  Groups and alternation:
+   (...)              ; Capture group, $1 $2 ... in replacement
+   (?:...)            ; Non-capturing group
+   (?=...)            ; Positive lookahead
+   (?!...)            ; Negative lookahead
+   a|b                ; Alternation, match a or b
+
+  Escaping:
+   \.  \*  \+  \?  \(  \)  \[  \]  \{  \}  \|  \\
+                      ; Backslash-escape to match the literal character
+   [.] [*] [(] etc.   ; Alternative way to match a literal special char
+
+  Replacement:
+   $1 $2 ...          ; Backreference to capture group N in -to pattern
+   $&amp;                 ; Entire match
+
+  Note: since this is the same std::regex ECMAScript grammar on Mac, Linux
+  and Windows, patterns are portable across platforms.
 
 </pre>
 
@@ -138,7 +186,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ```
-See [LICENSE.txt](LICENSE.txt) for the full license text.
+See [llcommon/LICENSE](llcommon/LICENSE) for the full license text.
 
 Visit home website
 

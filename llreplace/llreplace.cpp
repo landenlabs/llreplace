@@ -993,11 +993,15 @@ static size_t ReplaceFilesDone() {
 }
 
 // ---------------------------------------------------------------------------
-static size_t ReplaceFiles(const lstring& dirname) {
+// ancestors holds the directories on the current path from the root of this
+// walk, so a symlink that loops back to one of them (directly or via another
+// symlink) can be detected and skipped instead of recursing forever.
+static size_t ReplaceFiles(const lstring& dirname, std::vector<lstring>& ancestors) {
     Directory_files directory(dirname);
     lstring fullname;
 
     size_t fileCount = 0;
+    bool pushedAncestor = false;
 
     struct stat filestat;
     try {
@@ -1013,6 +1017,9 @@ static size_t ReplaceFiles(const lstring& dirname) {
                 Colors::showError("Unable to access ", dirname, " ", strerror(errno));
                 return 0;
 #endif
+            } else {
+                ancestors.push_back(dirname);
+                pushedAncestor = true;
             }
         }
     } catch (exception ex) {
@@ -1027,14 +1034,34 @@ static size_t ReplaceFiles(const lstring& dirname) {
             && ParseUtil::FileMatches(fullname, includePathPatList, true)
             && !ParseUtil::FileMatches(name, excludeFilePatList, false) ) {
             if (directory.is_directory()) {
-                fileCount += ReplaceFiles(fullname);
+                bool isCycle = false;
+                for (const lstring& ancestor : ancestors) {
+                    if (DirUtil::isSameFile(fullname, ancestor)) {
+                        isCycle = true;
+                        break;
+                    }
+                }
+                if (isCycle) {
+                    Colors::showError("Skipping symlink loop at ", fullname);
+                } else {
+                    fileCount += ReplaceFiles(fullname, ancestors);
+                }
             } else if (fullname.length() > 0 && ParseUtil::FileMatches(name, includeFilePatList, true)) {
                 fileCount += ThreadReplaceFile(fullname);
             }
         }
     }
 
+    if (pushedAncestor)
+        ancestors.pop_back();
+
     return fileCount;
+}
+
+// ---------------------------------------------------------------------------
+static size_t ReplaceFiles(const lstring& dirname) {
+    std::vector<lstring> ancestors;
+    return ReplaceFiles(dirname, ancestors);
 }
 
 // ---------------------------------------------------------------------------
