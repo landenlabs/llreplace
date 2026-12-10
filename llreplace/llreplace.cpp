@@ -33,7 +33,7 @@
 // 4291 - No matching operator delete found
 #pragma warning( disable : 4291 )
 
-#define VERSION "v6.07.10"
+#define VERSION "v6.12.10"
 
 // Project files
 #include "ll_stdhdr.hpp"
@@ -1033,7 +1033,7 @@ static size_t ReplaceFiles(const lstring& dirname, std::vector<lstring>& ancesto
         if (! ParseUtil::FileMatches(fullname, excludePathPatList, false)
             && ParseUtil::FileMatches(fullname, includePathPatList, true)
             && !ParseUtil::FileMatches(name, excludeFilePatList, false) ) {
-            if (directory.is_directory()) {
+            if (directory.is_directory(true)) {   // follow symlinked dirs; loops caught below
                 bool isCycle = false;
                 for (const lstring& ancestor : ancestors) {
                     if (DirUtil::isSameFile(fullname, ancestor)) {

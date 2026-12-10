@@ -72,3 +72,54 @@ powershell -ExecutionPolicy Bypass -File scripts\build-dist.ps1   # -> dist\llre
 This needs the Windows SDK (`makeappx.exe`, `signtool.exe`). If you pass `-PfxPath` / `-PfxPassword` or `-CertThumbprint`, that certificate is used instead of the self-signed one. Use `-ExePath` to pick a specific `llreplace.exe`.
 
 In CI (`.github/workflows/build.yml`) the repo secrets `MSIX_CERT_BASE64` (base64 `.pfx`) and `MSIX_CERT_PASSWORD` select a real certificate. Without them, a new self-signed certificate is generated for each build and its private key is thrown away afterwards.
+
+## macOS
+
+Each release also has two macOS files. Both are universal binaries (Apple Silicon and Intel):
+
+| File | What it is |
+|------|------------|
+| `llreplace-<version>-macos.pkg` | Installer that puts `llreplace` in `/usr/local/bin`, which is on the default PATH |
+| `llreplace-<version>-macos.zip` | The bare `llreplace` binary, if you'd rather copy it yourself |
+
+### Install the pkg
+
+Double-click the `.pkg` and follow the installer, then open a new Terminal and run `llreplace -?`.
+
+If macOS says the package "can't be opened" or is from an unidentified developer, the build wasn't
+Developer ID signed and notarized. Either open **System Settings → Privacy & Security** and click
+**Open Anyway**, or install it from Terminal, which skips that check:
+
+```sh
+sudo installer -pkg ~/Downloads/llreplace-<version>-macos.pkg -target /
+```
+
+### Use the zip instead
+
+```sh
+unzip llreplace-<version>-macos.zip
+xattr -d com.apple.quarantine llreplace     # only needed if it was downloaded with a browser
+sudo mv llreplace /usr/local/bin/
+```
+
+### Uninstall on macOS
+
+```sh
+sudo rm /usr/local/bin/llreplace
+sudo pkgutil --forget com.landenlabs.llreplace
+```
+
+### Build the pkg yourself
+
+```sh
+scripts/build-dist-mac.sh          # -> dist/llreplace-<version>-macos.pkg and .zip
+```
+
+It uses the Release binary from `build/Release` or `DerivedData/Build/Products/Release`, or the one
+you pass with `-b`. The binary must be universal.
+
+In CI, the repo secrets `MACOS_CERT_P12_BASE64` (base64 `.p12` with *Developer ID Application* and
+*Developer ID Installer* identities) and `MACOS_CERT_PASSWORD` turn on Developer ID signing. Adding
+`NOTARY_APPLE_ID`, `NOTARY_TEAM_ID` and `NOTARY_PASSWORD` (an app-specific password) also notarizes
+and staples the pkg, so it opens with no warning. Without these secrets the binary is ad-hoc signed
+and the pkg is unsigned.

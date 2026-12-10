@@ -1,8 +1,8 @@
 ﻿<table border="0">
   <tr>
     <td>
-      <!-- VERSION -->v6.07.10<br>
-      <!-- DATE -->12-Jul-2026<br>
+      <!-- VERSION -->v6.12.10<br>
+      <!-- DATE -->10-Dec-2026<br>
       macOS<br>
       <a href="https://landenlabs.com">Home</a>
     </td>
@@ -34,7 +34,7 @@ LLReplace searches file text data using regular expression and replaces matches 
 <pre>
 
 
-llreplace  Dennis Lang v6.07.10 (LandenLabs.com) Jul 12 2026
+llreplace  Dennis Lang v6.12.10 (LandenLabs.com) Dec 10 2026
 
 Des: Replace text in files
 Use: llreplace [options] directories...
@@ -178,6 +178,13 @@ unblock it, extract it, and run `powershell -ExecutionPolicy Bypass -File .\inst
 the script trusts with one UAC prompt. The package puts the `llreplace` command on your PATH.
 `uninstall-msix.ps1` removes it again. See [how-to-install.md](how-to-install.md);
 `scripts\build-dist.ps1` builds the signed zip locally.
+
+### Install on macOS
+
+Download `llreplace-<version>-macos.pkg` from the [release](https://github.com/landenlabs/llreplace/releases)
+and open it; it installs a universal `llreplace` in `/usr/local/bin`. A `.zip` with just the binary is
+there too. See the macOS section of [how-to-install.md](how-to-install.md);
+`scripts/build-dist-mac.sh` builds the pkg locally.
 
 ### License
 
